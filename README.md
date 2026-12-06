@@ -23,9 +23,9 @@
 
 ## 下载安装
 
-直接在 [Releases](https://github.com/exchange818/xiaozhitiao/releases) 页面下载最新 `小纸条.apk`，手机允许安装未知来源应用后覆盖安装即可。
+直接在 [Releases](https://github.com/exchange818/xiaozhitiao/releases) 页面下载最新附件（`xiaozhitiao-v1.0.apk`，即「小纸条.apk」），手机允许安装未知来源应用后覆盖安装即可。
 
-> 当前为 Debug 签名版本，仅供个人体验。
+> 当前为 Debug 签名版本，仅供个人体验。GitHub Release 附件文件名不支持中文，故附件为拼音名，内容即「小纸条.apk」。
 
 ## 技术规格
 

@@ -4,6 +4,10 @@
 
 零第三方依赖，全部使用 Android 系统原生控件与系统自带字体，不打包任何 ttf 字体文件。
 
+## 授权说明（可自由商用）
+
+本项目以 **CC0 1.0 公共领域放弃** 发布。任何人可自由复制、修改、分发、商用、销售本作品，无需署名、无需回报、无需单独授权，法律允许范围内无任何限制。详见 [LICENSE](LICENSE)。
+
 ## 功能
 
 - **文字编辑**：在纸条卡片上直接输入文字。
@@ -34,10 +38,11 @@
 | targetSdk | 33（Android 13） |
 | compileSdk | 33 |
 | 版本 | 1.0（versionCode 1） |
+| Gradle | 8.7（已附带 Wrapper） |
 
 ## 本地构建
 
-需要 Android SDK 与 JDK 11+。
+需要 JDK 11+ 与 Android SDK（`ANDROID_HOME` 或 `local.properties` 指向 SDK）。仓库已附带 Gradle Wrapper，无需本机安装 Gradle：
 
 ```bash
 # 在工程根目录
@@ -45,12 +50,16 @@
 # 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> 本仓库未附带 Gradle Wrapper，可使用本机已安装的 `gradle`，或自行补全 `gradle/wrapper` 与 `gradlew`。
+Windows 下使用 `gradlew.bat assembleDebug`。
 
 ## 目录结构
 
 ```
 xiaozhitiao-repo/
+├── gradlew / gradlew.bat
+├── gradle/wrapper/
+│   ├── gradle-wrapper.jar
+│   └── gradle-wrapper.properties
 ├── build.gradle
 ├── settings.gradle
 ├── gradle.properties
@@ -66,4 +75,4 @@ xiaozhitiao-repo/
 
 ## License
 
-MIT
+CC0 1.0 Universal（公共领域放弃），可自由商用。

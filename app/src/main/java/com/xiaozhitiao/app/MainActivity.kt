@@ -2,12 +2,10 @@ package com.xiaozhitiao.app
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -15,37 +13,37 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.TypedValue
+import android.text.Layout
+import android.text.Spannable
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.AlignmentSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.PopupWindow
 import android.widget.Toast
 import java.io.File
 import java.io.FileOutputStream
 
 /**
  * 小纸条：单 Activity、零第三方依赖，全部使用系统原生控件。
- * 功能：文字编辑、字号±、背景色/字体色、左/中/右对齐、行距±、
- *       系统字体切换，一键把编辑区渲染成图片保存到相册。
+ *
+ * 两行工具栏（所有格式按钮均作用于全部文本，无需选中文字）：
+ *  第一行：底 整张纸条底色｜字 字体色｜大 放大｜小 缩小｜粗 加粗（按下加粗、弹起正常）
+ *  第二行：左 左对齐｜中 居中｜宽 行距增大｜窄 行距减小｜清 清屏｜存 保存图片
+ *
+ * 一键把编辑区离屏渲染成图片保存到相册（保留光标/选中保护、MediaStore、
+ * Android 9 以下 legacy 保存与权限申请逻辑）。
  */
 class MainActivity : Activity() {
 
     private lateinit var card: LinearLayout
     private lateinit var etNote: EditText
-    private lateinit var status: TextView
-    private lateinit var bgRow: LinearLayout
-    private lateinit var fgRow: LinearLayout
-
-    // ---- 样式状态 ----
-    private var textSizeSp = 20f
-    private var lineMult = 1.2f
-    private var bgIndex = 1
-    private var fgIndex = 0
-    private var fontIndex = 0
-    private var align: Int = Gravity.START
 
     // ---- 预设色板 ----
     private val bgColors = intArrayOf(
@@ -70,20 +68,14 @@ class MainActivity : Activity() {
         0xFFFFFFFF.toInt()  // 白
     )
 
-    // ---- 系统自带字体（不打包任何 ttf）----
-    private data class FontItem(val name: String, val typeface: Typeface)
-
-    private val fonts = listOf(
-        FontItem("默认", Typeface.DEFAULT),
-        FontItem("粗体", Typeface.DEFAULT_BOLD),
-        FontItem("斜体", Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)),
-        FontItem("粗斜体", Typeface.create(Typeface.DEFAULT, Typeface.BOLD_ITALIC)),
-        FontItem("无衬线", Typeface.SANS_SERIF),
-        FontItem("衬线", Typeface.SERIF),
-        FontItem("等宽", Typeface.MONOSPACE)
-    )
-
+    // ---- 全局格式状态（作用于全部文本） ----
+    private var bgIndex = 1
+    private var fgIndex = 0
+    private var boldOn = false
+    private var sizeSp = 20f        // 与 XML textSize=20sp 一致
+    private var lineMult = 1f
     private var pendingBitmap: Bitmap? = null
+    private var colorPopup: PopupWindow? = null
 
     companion object {
         private const val REQ_PERM = 101
@@ -95,94 +87,187 @@ class MainActivity : Activity() {
 
         card = findViewById(R.id.card)
         etNote = findViewById(R.id.etNote)
-        status = findViewById(R.id.status)
-        bgRow = findViewById(R.id.bgRow)
-        fgRow = findViewById(R.id.fgRow)
 
-        findViewById<Button>(R.id.btnSizePlus).setOnClickListener {
-            textSizeSp = (textSizeSp + 2f).coerceAtMost(64f); applyStyle()
-        }
-        findViewById<Button>(R.id.btnSizeMinus).setOnClickListener {
-            textSizeSp = (textSizeSp - 2f).coerceAtLeast(12f); applyStyle()
-        }
-        findViewById<Button>(R.id.btnLinePlus).setOnClickListener {
-            lineMult = (lineMult + 0.1f).coerceAtMost(2.4f); applyStyle()
-        }
-        findViewById<Button>(R.id.btnLineMinus).setOnClickListener {
-            lineMult = (lineMult - 0.1f).coerceAtLeast(1.0f); applyStyle()
-        }
+        // 初始卡片底色（全局）
+        card.setBackgroundColor(bgColors[bgIndex])
+
+        // ---- 第一行：底色 / 字体色 / 大(放大) / 小(缩小) / 粗(加粗) ----
+        findViewById<Button>(R.id.btnBg).setOnClickListener { showBgPopup() }
+        findViewById<Button>(R.id.btnFg).setOnClickListener { showFgPopup() }
+        findViewById<Button>(R.id.btnSizeUp).setOnClickListener { changeSize(2f) }
+        findViewById<Button>(R.id.btnSizeDown).setOnClickListener { changeSize(-2f) }
+        findViewById<Button>(R.id.btnBold).setOnClickListener { toggleBold() }
+
+        // ---- 第二行：左 / 中 / 宽(行距增) / 窄(行距减) / 清 / 存 ----
         findViewById<Button>(R.id.btnAlignLeft).setOnClickListener {
-            align = Gravity.START; applyStyle()
+            applyAlignment(Layout.Alignment.ALIGN_NORMAL)
         }
         findViewById<Button>(R.id.btnAlignCenter).setOnClickListener {
-            align = Gravity.CENTER_HORIZONTAL; applyStyle()
+            applyAlignment(Layout.Alignment.ALIGN_CENTER)
         }
-        findViewById<Button>(R.id.btnAlignRight).setOnClickListener {
-            align = Gravity.END; applyStyle()
-        }
-        findViewById<Button>(R.id.btnFont).setOnClickListener { showFontDialog() }
+        findViewById<Button>(R.id.btnLineUp).setOnClickListener { changeLine(0.1f) }
+        findViewById<Button>(R.id.btnLineDown).setOnClickListener { changeLine(-0.1f) }
+        findViewById<Button>(R.id.btnClear).setOnClickListener { clearAll() }
         findViewById<Button>(R.id.btnSave).setOnClickListener { onSaveClicked() }
-        findViewById<Button>(R.id.btnClear).setOnClickListener {
-            etNote.setText("")
-            etNote.requestFocus()
+
+        styleToolButtons()
+    }
+
+    // ===================== 底色 / 字体色 / 对齐 =====================
+
+    /** 底色：全局卡片底色；非模态弹层，不压暗主屏幕，便于边看边选 */
+    private fun showBgPopup() {
+        showColorPopup(findViewById(R.id.btnBg), bgColors, bgIndex) { i ->
+            bgIndex = i
+            card.setBackgroundColor(bgColors[i])
         }
-
-        buildSwatches(bgRow, bgColors, bgIndex) { bgIndex = it; applyStyle() }
-        buildSwatches(fgRow, fgColors, fgIndex) { fgIndex = it; applyStyle() }
-        applyStyle()
     }
 
-    /** 把当前状态一次性应用到编辑区 */
-    private fun applyStyle() {
-        etNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp)
+    /** 字体色：直接作用于全部文本，无需选中文字 */
+    private fun showFgPopup() {
+        showColorPopup(findViewById(R.id.btnFg), fgColors, fgIndex) { i ->
+            fgIndex = i
+            applyFgColor()
+        }
+    }
+
+    private fun applyFgColor() {
+        val s = etNote.text as Spannable
+        s.getSpans(0, s.length, ForegroundColorSpan::class.java).forEach { s.removeSpan(it) }
+        if (s.isNotEmpty()) {
+            s.setSpan(
+                ForegroundColorSpan(fgColors[fgIndex]),
+                0, s.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE
+            )
+        }
+    }
+
+    /** 对齐：作用于全部文本（AlignmentSpan.Standard，段落级） */
+    private fun applyAlignment(alignment: Layout.Alignment) {
+        val s = etNote.text as Spannable
+        s.getSpans(0, s.length, AlignmentSpan::class.java).forEach { s.removeSpan(it) }
+        if (s.isNotEmpty()) {
+            s.setSpan(
+                AlignmentSpan.Standard(alignment),
+                0, s.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE
+            )
+        }
+    }
+
+    // ===================== 加粗 / 字号 / 行距 =====================
+
+    /** 加粗切换：按下加粗、弹起恢复正常，作用于全部文本 */
+    private fun toggleBold() {
+        boldOn = !boldOn
+        val s = etNote.text as Spannable
+        s.getSpans(0, s.length, StyleSpan::class.java).forEach { s.removeSpan(it) }
+        if (boldOn && s.isNotEmpty()) {
+            s.setSpan(
+                StyleSpan(android.graphics.Typeface.BOLD),
+                0, s.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE
+            )
+        }
+    }
+
+    /** 字号放大/缩小：以全局字号状态为准反复 ±2sp，可放大、缩小、回到原大小 */
+    private fun changeSize(delta: Float) {
+        sizeSp = (sizeSp + delta).coerceIn(12f, 64f)
+        val s = etNote.text as Spannable
+        val density = resources.displayMetrics.density
+        s.getSpans(0, s.length, AbsoluteSizeSpan::class.java).forEach { s.removeSpan(it) }
+        if (s.isNotEmpty()) {
+            s.setSpan(
+                AbsoluteSizeSpan((sizeSp * density).toInt()),
+                0, s.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE
+            )
+        }
+    }
+
+    /** 行距：宽=增大、窄=减小，作用于全部文本；用原生 setLineSpacing 倍率，实时生效、可叠加回落 */
+    private fun changeLine(delta: Float) {
+        lineMult = (lineMult + delta).coerceIn(1.0f, 2.4f)
         etNote.setLineSpacing(0f, lineMult)
-        card.setBackgroundColor(bgColors[bgIndex])
-        etNote.setTextColor(fgColors[fgIndex])
-        etNote.gravity = align or Gravity.TOP
-        etNote.typeface = fonts[fontIndex].typeface
-        status.text = "字号 ${textSizeSp.toInt()}sp · 行距 ${"%.1f".format(lineMult)} · 字体 ${fonts[fontIndex].name}"
-        // 重绘色板选中框
-        buildSwatches(bgRow, bgColors, bgIndex) { bgIndex = it; applyStyle() }
-        buildSwatches(fgRow, fgColors, fgIndex) { fgIndex = it; applyStyle() }
     }
 
-    /** 系统字体选择弹窗 */
-    private fun showFontDialog() {
-        val names = fonts.map { it.name }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("选择字体")
-            .setSingleChoiceItems(names, fontIndex) { dialog, which ->
-                fontIndex = which
-                applyStyle()
-                dialog.dismiss()
-            }
-            .show()
+    // ===================== 清屏 =====================
+
+    /** 清屏：清除全部文字，并把文字格式状态复位为默认（底色、字色选择保留） */
+    private fun clearAll() {
+        etNote.setText("")
+        boldOn = false
+        sizeSp = 20f
+        lineMult = 1f
+        etNote.setLineSpacing(0f, lineMult)
+        etNote.requestFocus()
     }
 
-    /** 生成色板按钮，选中项加描边 */
-    private fun buildSwatches(row: LinearLayout, colors: IntArray, selected: Int, onPick: (Int) -> Unit) {
-        row.removeAllViews()
-        val h = dp(36)
-        val gap = dp(3)
-        colors.forEachIndexed { i, c ->
+    // ===================== 色板弹层（非模态，不压暗背景） =====================
+
+    private fun showColorPopup(anchor: View, colors: IntArray, selected: Int, onPick: (Int) -> Unit) {
+        colorPopup?.dismiss()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(0xFFFFFFFF.toInt())
+            val pad = dp(6)
+            setPadding(pad, pad, pad, pad)
+        }
+        val h = dp(44)
+        colors.forEachIndexed { i, col ->
             val v = View(this)
-            // weight=1 横向均分，整行总宽与上方按钮行一致，8 色全部完整显示
             val lp = LinearLayout.LayoutParams(0, h, 1f)
-            lp.setMargins(gap, gap, gap, gap)
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3))
             v.layoutParams = lp
+            v.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(8).toFloat()
+                setColor(col)
+                setStroke(
+                    dp(if (i == selected) 3 else 1),
+                    if (i == selected) 0xFF333333.toInt() else 0x33000000
+                )
+            }
+            v.setOnClickListener {
+                onPick(i)
+                colorPopup?.dismiss()
+            }
+            row.addView(v)
+        }
+        // focusable=false：不抢焦点、不压暗主屏幕，底色效果可实时观察
+        val popup = PopupWindow(row, LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT, false)
+        popup.setBackgroundDrawable(GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(10).toFloat()
+            setColor(0xFFFFFFFF.toInt())
+        })
+        popup.elevation = dp(8).toFloat()
+        popup.isOutsideTouchable = true
+        popup.setOnDismissListener { colorPopup = null }
+        colorPopup = popup
+        popup.showAsDropDown(anchor, 0, dp(8), Gravity.TOP or Gravity.START)
+    }
+
+    /** 工具栏按钮统一浅色圆角样式，内容水平垂直居中 */
+    private fun styleToolButtons() {
+        val ids = intArrayOf(
+            R.id.btnBg, R.id.btnFg, R.id.btnSizeUp, R.id.btnSizeDown, R.id.btnBold,
+            R.id.btnAlignLeft, R.id.btnAlignCenter, R.id.btnLineUp, R.id.btnLineDown,
+            R.id.btnClear, R.id.btnSave
+        )
+        ids.forEach { id ->
+            val b = findViewById<Button>(id)
             val gd = GradientDrawable()
             gd.shape = GradientDrawable.RECTANGLE
             gd.cornerRadius = dp(8).toFloat()
-            gd.setColor(c)
-            gd.setStroke(
-                dp(if (i == selected) 3 else 1),
-                if (i == selected) 0xFF333333.toInt() else 0x33000000
-            )
-            v.background = gd
-            v.setOnClickListener { onPick(i) }
-            row.addView(v)
+            gd.setColor(0xFFFFFFFF.toInt())
+            gd.setStroke(dp(1), 0xFFDDDDDD.toInt())
+            b.background = gd
+            b.gravity = Gravity.CENTER
+            b.minHeight = dp(44)
         }
     }
+
+    // ===================== 保存图片（逻辑保持不变） =====================
 
     private fun onSaveClicked() {
         if (etNote.text.isBlank()) {

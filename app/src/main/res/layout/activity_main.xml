@@ -29,162 +29,150 @@
                 android:minLines="8"
                 android:scrollHorizontally="false"
                 android:textSize="20sp"
-                android:textColor="#333333"
-                android:textColorHint="#999999"
-                android:hint="在这里写小纸条……" />
+                android:textColor="#333333" />
         </LinearLayout>
 
-        <!-- 当前样式状态 -->
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="wrap_content"
+        <!-- 第一行：底色 / 字体色 / 大(放大) / 小(缩小) / 粗(加粗) -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:layout_marginTop="12dp"
-            android:textSize="13sp"
-            android:textColor="#666666" />
+            android:gravity="center_vertical"
+            android:weightSum="5">
 
-        <!-- 字加/字减 / 行加/行减 / 对齐 -->
+            <Button
+                android:id="@+id/btnBg"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="底"
+                android:textColor="#7A9B86"
+                android:textSize="18sp"
+                android:padding="0dp" />
+
+            <Button
+                android:id="@+id/btnFg"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="字"
+                android:textColor="#7E96B8"
+                android:textSize="18sp"
+                android:padding="0dp" />
+
+            <Button
+                android:id="@+id/btnSizeUp"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="大"
+                android:textSize="18sp"
+                android:padding="0dp" />
+
+            <Button
+                android:id="@+id/btnSizeDown"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="小"
+                android:textSize="18sp"
+                android:padding="0dp" />
+
+            <Button
+                android:id="@+id/btnBold"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="粗"
+                android:textSize="18sp"
+                android:padding="0dp" />
+        </LinearLayout>
+
+        <!-- 第二行：左对齐 / 居中 / 宽(行距增) / 窄(行距减) / 清屏 / 存图 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="8dp"
             android:gravity="center_vertical"
-            android:weightSum="7">
-
-            <Button
-                android:id="@+id/btnSizeMinus"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_margin="3dp"
-                android:text="字减"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnSizePlus"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_margin="3dp"
-                android:text="字加"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnLineMinus"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_margin="3dp"
-                android:text="行减"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnLinePlus"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_margin="3dp"
-                android:text="行加"
-                android:textSize="13sp" />
+            android:weightSum="6">
 
             <Button
                 android:id="@+id/btnAlignLeft"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_margin="3dp"
+                android:gravity="center"
                 android:text="左"
-                android:textSize="13sp" />
+                android:textSize="18sp"
+                android:padding="0dp" />
 
             <Button
                 android:id="@+id/btnAlignCenter"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_margin="3dp"
+                android:gravity="center"
                 android:text="中"
-                android:textSize="13sp" />
+                android:textSize="18sp"
+                android:padding="0dp" />
 
             <Button
-                android:id="@+id/btnAlignRight"
+                android:id="@+id/btnLineUp"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_margin="3dp"
-                android:text="右"
-                android:textSize="13sp" />
-
-        </LinearLayout>
-
-        <!-- 背景颜色 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="背景颜色"
-            android:textSize="14sp"
-            android:textColor="#333333" />
-
-        <LinearLayout
-            android:id="@+id/bgRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="4dp" />
-
-        <!-- 字体颜色 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="字体颜色"
-            android:textSize="14sp"
-            android:textColor="#333333" />
-
-        <LinearLayout
-            android:id="@+id/fgRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="4dp" />
-
-        <!-- 字体 / 生图 / 清屏（整行与上方按钮行等宽对齐） -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="16dp"
-            android:gravity="center_vertical"
-            android:weightSum="3">
+                android:gravity="center"
+                android:text="宽"
+                android:textSize="18sp"
+                android:padding="0dp" />
 
             <Button
-                android:id="@+id/btnFont"
+                android:id="@+id/btnLineDown"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_margin="3dp"
-                android:text="字体"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnSave"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:layout_margin="3dp"
-                android:text="生图"
-                android:textSize="13sp" />
+                android:gravity="center"
+                android:text="窄"
+                android:textSize="18sp"
+                android:padding="0dp" />
 
             <Button
                 android:id="@+id/btnClear"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_margin="3dp"
-                android:text="清屏"
-                android:textSize="13sp" />
+                android:gravity="center"
+                android:text="清"
+                android:textSize="18sp"
+                android:padding="0dp" />
 
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="44dp"
+                android:layout_margin="3dp"
+                android:gravity="center"
+                android:text="存"
+                android:textSize="18sp"
+                android:padding="0dp" />
         </LinearLayout>
 
     </LinearLayout>

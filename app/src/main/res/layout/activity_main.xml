@@ -49,7 +49,7 @@
                 android:layout_margin="3dp"
                 android:gravity="center"
                 android:text="底"
-                android:textColor="#7A9B86"
+                android:textColor="#0F5132"
                 android:textSize="18sp"
                 android:padding="0dp" />
 
@@ -61,7 +61,7 @@
                 android:layout_margin="3dp"
                 android:gravity="center"
                 android:text="字"
-                android:textColor="#7E96B8"
+                android:textColor="#1F3A8A"
                 android:textSize="18sp"
                 android:padding="0dp" />
 
